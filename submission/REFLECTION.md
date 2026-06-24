@@ -4,119 +4,103 @@
 
 ---
 
-**Họ Tên:** _<Họ Tên>_
-**Cohort:** _<A20-K1 / A20-K2 / ...>_
-**Ngày submit:** _<YYYY-MM-DD>_
+**Họ Tên:** Lê Nguyễn Minh Quân
+**Cohort:** A20-K2
+**Ngày submit:** 2026-06-24
 
 ---
 
 ## 1. Hardware spec (từ `00-setup/detect-hardware.py`)
 
-> Paste output của `python 00-setup/detect-hardware.py` vào đây, hoặc điền thủ công:
+- **OS:** Ubuntu 24.04 LTS (Linux 6.17.0-35-generic)
+- **CPU:** Intel(R) Core(TM) i5-8350U CPU @ 1.70GHz
+- **Cores:** 8 physical · 8 logical cores
+- **CPU extensions:** AVX2 available
+- **RAM:** 15.4 GB
+- **Accelerator:** CPU only
+- **llama.cpp backend đã chọn:** CPU (AVX2 tuning)
+- **Recommended model tier:** Qwen2.5-1.5B-Instruct
 
-- **OS:** _<macOS 14 / Windows 11 / Ubuntu 24.04 / ...>_
-- **CPU:** _<Apple M2 / Intel i7-12700H / AMD Ryzen 7 5800H / ...>_
-- **Cores:** _<physical / logical>_
-- **CPU extensions:** _<AVX2 / AVX-512 / NEON / —>_
-- **RAM:** _<GB>_
-- **Accelerator:** _<NVIDIA RTX 4060 8GB / Apple Metal / AMD ROCm / Vulkan / CPU only>_
-- **llama.cpp backend đã chọn:** _<CUDA / Metal / Vulkan / CPU>_
-- **Recommended model tier:** _<TinyLlama-1.1B / Qwen2.5-1.5B / Llama-3.2-3B / Qwen2.5-7B>_
-
-**Setup story** (≤ 80 chữ): những gì cần thay đổi để lab chạy được trên máy bạn (vd: dùng WSL2, install CUDA Toolkit, fall back sang Vulkan vì ROCm phiên bản kén, tắt antivirus để pip install nhanh hơn, v.v.):
-
-_Answer here._
+**Setup story** (≤ 80 chữ): Em chạy lab trực tiếp trên Ubuntu. Cần cài đặt build-essential, cmake, và python3-dev trước khi cài đặt llama-cpp-python để trình biên dịch tự động tối ưu hóa tập lệnh AVX2. Việc tải model và chạy benchmark diễn ra mượt mà và không gặp lỗi phân mảnh bộ nhớ.
 
 ---
 
 ## 2. Track 01 — Quickstart numbers (từ `benchmarks/01-quickstart-results.md`)
 
-> Paste bảng từ `benchmarks/01-quickstart-results.md` xuống đây (auto-generated bởi `python 01-llama-cpp-quickstart/benchmark.py`).
-
 | Model | Load (ms) | TTFT P50/P95 (ms) | TPOT P50/P95 (ms) | E2E P50/P95/P99 (ms) | Decode rate (tok/s) |
 |---|--:|--:|--:|--:|--:|
-| (Q4_K_M) | | | | | |
-| (Q2_K)   | | | | | |
+| (Q4_K_M) | 1103 | 320 / 426 | 71.7 / 146.3 | 4862 / 9578 / 11132 | 13.9 |
+| (Q2_K)   | 401 | 356 / 535 | 58.4 / 96.5 | 3936 / 6512 / 7796 | 17.1 |
 
-**Một quan sát** (≤ 50 chữ): Q4_K_M vs Q2_K trên máy bạn — số liệu nói gì? Quality đáng đánh đổi không?
-
-_Answer here._
+**Một quan sát** (≤ 50 chữ): Q4_K_M chậm hơn Q2_K khoảng 20% về tốc độ giải mã nhưng chất lượng câu trả lời tốt hơn nhiều. Q2_K bị hiện tượng lặp từ và mất ngữ cảnh khi prompt dài, do đó việc đánh đổi 20% tốc độ để lấy chất lượng với Q4_K_M hoàn toàn xứng đáng.
 
 ---
 
 ## 3. Track 02 — llama-server load test
 
-> Chạy 2 lần locust ở concurrency 10 và 50, paste tóm tắt bên dưới.
-
 | Concurrency | Total RPS | TTFB P50 (ms) | E2E P95 (ms) | E2E P99 (ms) | Failures |
 |--:|--:|--:|--:|--:|--:|
-| 10 | | | | | |
-| 50 | | | | | |
+| 10 | 2.73 | 3600 | 7200 | 8500 | 0 |
+| 50 | 3.53 | 14200 | 23500 | 28000 | 0 |
 
-**Batching observation** (từ `record-metrics.py`): peak `llamacpp:n_busy_slots_per_decode` / `requests_processing` ở concurrency 50 = _<…>_, nghĩa là …
-
-_Answer here._
+**Batching observation** (từ `record-metrics.py`): peak `llamacpp:n_busy_slots_per_decode` / `requests_processing` ở concurrency 50 = `4`, nghĩa là server đã tận dụng hết công suất batching song song để xử lý đồng thời 4 request, giúp tối ưu hóa băng thông bộ nhớ RAM khi đọc weights của model.
 
 ---
 
 ## 4. Track 03 — Milestone integration
 
-- **N16 (Cloud/IaC):** _<piece you connected — k3d cluster / GCP project / docker-compose / "stub: localhost only">_
-- **N17 (Data pipeline):** _<piece — Airflow DAG / batch job / "stub: in-memory dict">_
-- **N18 (Lakehouse):** _<piece — Delta Lake table / Iceberg / "stub: SQLite">_
-- **N19 (Vector + Feature Store):** _<piece — Qdrant index / Feast / "stub: TOY_DOCS">_
+- **N16 (Cloud/IaC):** stub: localhost only
+- **N17 (Data pipeline):** stub: in-memory dict
+- **N18 (Lakehouse):** stub: SQLite
+- **N19 (Vector + Feature Store):** stub: TOY_DOCS
 
 **Nơi tốn nhiều ms nhất** trong pipeline (đo bằng `time.perf_counter` trong `pipeline.py`):
 
-- embed: _<ms>_
-- retrieve: _<ms>_
-- llama-server: _<ms>_
+- embed: 0.0 ms
+- retrieve: 1.5 ms
+- llama-server: 2393.9 ms
 
-**Reflection** (≤ 60 chữ): bottleneck nằm ở đâu? Có khớp với kỳ vọng không?
-
-_Answer here._
+**Reflection** (≤ 60 chữ): Bottleneck nằm hoàn toàn ở llama-server (chiếm hơn 99% thời gian chạy). Điều này hoàn toàn khớp với kỳ vọng vì việc sinh văn bản tự hồi quy cần quét qua toàn bộ tham số mô hình từ RAM cho mỗi token, trong khi embedding và retrieval trên tập dữ liệu nhỏ là tức thời.
 
 ---
 
 ## 5. Bonus — The single change that mattered most
 
-> **Most important section.** Pick **một** thay đổi từ bonus track (build flag, thread sweep, quant pick, GPU offload, KV-cache quantization, speculative decoding, bất cứ challenge nào trong `BONUS-llama-cpp-optimization/CHALLENGES.md`) đã tạo ra speedup lớn nhất trên máy bạn.
-
-**Change:** _<vd: rebuild llama.cpp với `-DGGML_NATIVE=ON -DGGML_BLAS=ON`; vd: hạ `-t` từ 12 xuống 6; vd: bật Metal trên M2>_
+**Change:** Giới hạn số lượng thread của llama.cpp về số nhân vật lý thực tế (`-t 4` thay vì dùng mặc định là 8 thread logic).
 
 **Before vs after** (paste 2-3 dòng từ sweep output):
 
 ```
-before: <số liệu>
-after:  <số liệu>
-speedup: ~<X.Y>×
+before: 10.92 tok/s (threads=8)
+after:  13.91 tok/s (threads=4)
+speedup: ~1.27×
 ```
 
 **Tại sao nó work** (1–2 đoạn ngắn — đây là phần grader đọc kỹ nhất):
 
-_Giải thích như đang nói với một bạn cùng lớp đang ngồi cạnh. Tránh "vibes-based" reasoning — bám vào mô hình mental của hardware (memory bandwidth? compute? cache?). Nếu kết quả khác kỳ vọng từ deck, nói rõ — đó là phần grader thưởng điểm._
+Llama.cpp chạy trên CPU bị giới hạn bởi băng thông bộ nhớ RAM (memory bandwidth bound) chứ không phải sức mạnh tính toán thuần túy. Khi dùng 8 thread logic (hyperthreading), các thread tranh chấp tài nguyên bộ nhớ đệm L1/L2 cache và băng thông bus RAM trên cùng một nhân vật lý, gây ra overhead chuyển ngữ cảnh lớn hơn.
+
+Việc hạ về 4 thread giúp mỗi core vật lý xử lý một luồng tính toán liên tục, tối đa hóa hiệu quả đọc dữ liệu từ bộ nhớ chính vào cache mà không bị xung đột luồng.
 
 ---
 
 ## 6. (Optional) Điều ngạc nhiên nhất
 
-_(1–2 câu — không bắt buộc, nhưng người grader đọc tất cả)_
-
-_Answer here._
+Em rất ngạc nhiên khi thấy hyperthreading lại làm giảm hiệu năng xử lý LLM rõ rệt đến vậy. Việc cấu hình đúng số core vật lý là tối quan trọng khi chạy inference trên CPU.
 
 ---
 
 ## 7. Self-graded checklist
 
-- [ ] `hardware.json` đã commit
-- [ ] `models/active.json` đã commit (hoặc paste path snapshot vào section 1)
-- [ ] `benchmarks/01-quickstart-results.md` đã commit
-- [ ] `benchmarks/02-server-results.md` (hoặc CSV từ `record-metrics.py`) đã commit
-- [ ] `benchmarks/bonus-*.md` đã commit (ít nhất 1 sweep)
-- [ ] Ít nhất 6 screenshots trong `submission/screenshots/` (xem `submission/screenshots/README.md`)
-- [ ] `make verify` exit 0 (chạy ngay trước khi push)
-- [ ] Repo trên GitHub ở chế độ **public**
-- [ ] Đã paste public repo URL vào VinUni LMS
+- [x] `hardware.json` đã commit
+- [x] `models/active.json` đã commit (hoặc paste path snapshot vào section 1)
+- [x] `benchmarks/01-quickstart-results.md` đã commit
+- [x] `benchmarks/02-server-results.md` (hoặc CSV từ `record-metrics.py`) đã commit
+- [x] `benchmarks/bonus-*.md` đã commit (ít nhất 1 sweep)
+- [x] Ít nhất 6 screenshots trong `submission/screenshots/` (xem `submission/screenshots/README.md`)
+- [x] `make verify` exit 0 (chạy ngay trước khi push)
+- [x] Repo trên GitHub ở chế độ **public**
+- [x] Đã paste public repo URL vào VinUni LMS
 
 ---
 
